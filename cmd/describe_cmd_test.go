@@ -57,3 +57,18 @@ func TestDescribe_JQFiltersSchema(t *testing.T) {
 		t.Errorf("expected the filtered command name, got: %s", res.stdout)
 	}
 }
+
+func TestDescribe_FieldsFiltersSchema(t *testing.T) {
+	res := runCommand(t, "describe", "incidents.list", "--fields", "name,usage")
+
+	if res.exit != 0 {
+		t.Fatalf("exit = %d, stderr: %s", res.exit, res.stderr)
+	}
+	node, ok := mustJSON(t, res.stdout).(map[string]any)
+	if !ok {
+		t.Fatalf("expected a JSON object, got: %s", res.stdout)
+	}
+	if len(node) != 2 || node["name"] != "list" || node["usage"] == nil {
+		t.Errorf("expected only name and usage, got: %s", res.stdout)
+	}
+}

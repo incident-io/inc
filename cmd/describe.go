@@ -83,8 +83,9 @@ func runDescribe(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	jqExpr, _ := cmd.Flags().GetString("jq")
-	if jqExpr != "" {
-		return output.Print(os.Stdout, "json", jqExpr, "", out)
+	fields, _ := cmd.Flags().GetString("fields")
+	if jqExpr != "" || fields != "" {
+		return output.Print(os.Stdout, "json", jqExpr, fields, out)
 	}
 	_, err = fmt.Fprintln(os.Stdout, string(out))
 	return err
