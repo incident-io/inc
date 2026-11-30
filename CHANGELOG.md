@@ -3,6 +3,12 @@
 We automatically cut new releases for `sdk-go` bumps, so this changelog only
 lists out non-automated changes.
 
+## 0.6.10 - 2026-11-30
+
+- `inc describe` applies `--jq` and `--fields` - thanks @pcbeingused333
+- `inc schedules entries` returns every page of entries, where it used to stop after
+  the first - thanks @pcbeingused333
+
 ## 0.6.2 - 2026-11-17
 
 - `inc post-mortems content` applies `--jq` and `--fields` - thanks @pcbeingused333
