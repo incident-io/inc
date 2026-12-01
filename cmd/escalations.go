@@ -164,13 +164,13 @@ func runEscalationPathsList(cmd *cobra.Command, args []string) error {
 
 	ctx := cmd.Context()
 	pageSize, _ := cmd.Flags().GetInt("page-size")
-	params := &incident.EscalationsV2ListPathsParams{}
+	params := &incident.EscalationPathsV2ListParams{}
 	ps := int64(pageSize)
 	params.PageSize = &ps
 
 	return paginate(cmd, "escalation_paths", func(after *string) ([]byte, int, error) {
 		params.After = after
-		resp, err := c.EscalationsV2ListPathsWithResponse(ctx, params)
+		resp, err := c.EscalationPathsV2ListWithResponse(ctx, params)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -185,7 +185,7 @@ func runEscalationPathsShow(cmd *cobra.Command, args []string) error {
 	}
 
 	id := args[0]
-	resp, err := c.EscalationsV2ShowPathWithResponse(cmd.Context(), id)
+	resp, err := c.EscalationPathsV2ShowWithResponse(cmd.Context(), id)
 	if err != nil {
 		return err
 	}
