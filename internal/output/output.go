@@ -35,6 +35,11 @@ func ValidFormat(s string) bool {
 //   - fields: optional comma-separated field list
 //   - data: the JSON data to output
 func Print(w io.Writer, format, jqExpr, fields string, data json.RawMessage) error {
+	// A 204 No Content response has no body, so there's nothing to format.
+	if len(data) == 0 {
+		return nil
+	}
+
 	switch format {
 	case "json":
 		return printJSON(w, jqExpr, fields, data)

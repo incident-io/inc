@@ -135,3 +135,17 @@ func TestAPI_DryRunPrintsAndSendsNothing(t *testing.T) {
 		t.Errorf("expected request preview on stderr, got: %s", res.stderr)
 	}
 }
+
+func TestAPI_NoContentResponseWithJQ(t *testing.T) {
+	srv := newStubServer(t)
+	srv.respondStatus("DELETE /v2/widgets/01A", 204, "", nil)
+
+	res := runCommand(t, srv.args("api", "DELETE", "/v2/widgets/01A", "--jq", ".")...)
+
+	if res.exit != 0 {
+		t.Fatalf("exit = %d, stderr: %s", res.exit, res.stderr)
+	}
+	if res.stdout != "" {
+		t.Errorf("expected no output, got: %q", res.stdout)
+	}
+}
