@@ -3,6 +3,16 @@
 We automatically cut new releases for `sdk-go` bumps, so this changelog only
 lists out non-automated changes.
 
+## 0.7.0 - 2026-12-09
+
+- `inc escalations` and `inc escalations paths` use the V3 API. Escalations return
+  `urgency` where they returned `priority`, so update any `--fields` or `--jq` that
+  reads `priority`.
+- `inc api` exits 0 with no output when the response has no body, such as a
+  `204 No Content`, where it used to fail - thanks @pcbeingused33
+- Deprecated `sdk-go` methods no longer fail lint, so an API deprecation doesn't block
+  the automated release.
+
 ## 0.6.10 - 2026-11-30
 
 - `inc describe` applies `--jq` and `--fields` - thanks @pcbeingused333
