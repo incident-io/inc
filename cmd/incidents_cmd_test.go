@@ -189,9 +189,9 @@ func TestSeveritiesList_UnwrapsEnvelope(t *testing.T) {
 
 func TestEscalationsList_TableUsesCuratedColumns(t *testing.T) {
 	srv := newStubServer(t)
-	srv.respond("GET /v2/escalations",
+	srv.respond("GET /v3/escalations",
 		`{"escalations":[{"id":"01ESC","title":"Queue build-up","status":"resolved",
-		  "priority":{"name":"Urgent"},"created_at":"2026-07-31T09:23:53.868Z",
+		  "urgency":{"id":"01URG","name":"Urgent"},"created_at":"2026-07-31T09:23:53.868Z",
 		  "escalation_path_id":"01PATH","creator":{"alert":{"id":"01AL","title":"noisy"}},
 		  "events":[{"id":"e1"}],"related_alerts":[],"related_incidents":[]}],
 		  "pagination_meta":{}}`)
@@ -204,7 +204,7 @@ func TestEscalationsList_TableUsesCuratedColumns(t *testing.T) {
 	// Exact columns in order: proves the noisy ones (creator, events,
 	// related_alerts...) are gone, not just that the wanted ones are present.
 	header := strings.Fields(strings.SplitN(res.stdout, "\n", 2)[0])
-	want := []string{"id", "title", "status", "priority", "created_at"}
+	want := []string{"id", "title", "status", "urgency", "created_at"}
 	if !slices.Equal(header, want) {
 		t.Errorf("header = %v, want %v", header, want)
 	}
@@ -212,7 +212,7 @@ func TestEscalationsList_TableUsesCuratedColumns(t *testing.T) {
 
 func TestEscalationsList_JSONKeepsEveryField(t *testing.T) {
 	srv := newStubServer(t)
-	srv.respond("GET /v2/escalations",
+	srv.respond("GET /v3/escalations",
 		`{"escalations":[{"id":"01ESC","title":"Queue build-up","escalation_path_id":"01PATH"}],"pagination_meta":{}}`)
 
 	res := runCommand(t, srv.args("escalations", "list")...)
