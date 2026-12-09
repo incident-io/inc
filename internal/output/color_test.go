@@ -246,7 +246,7 @@ func TestClassifyColumn_ShippedColumnSets(t *testing.T) {
 		"alerts":           "id,title,status,created_at",
 		"users":            "id,name,email,role",
 		"schedules":        "id,name,timezone,created_at",
-		"escalations":      "id,title,status,priority,created_at",
+		"escalations":      "id,title,status,urgency,created_at",
 		"escalation paths": "id,name,current_responders",
 		"incident updates": "id,incident_id,new_incident_status,new_severity,created_at",
 		"post-mortems":     "id,title,status,incident_id,created_at",

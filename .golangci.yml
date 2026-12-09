@@ -4,6 +4,14 @@ linters:
   # The standard set is errcheck, govet, ineffassign, staticcheck (which now
   # includes gosimple), and unused.
   default: standard
+  exclusions:
+    rules:
+      # sdk-go marks a method deprecated as soon as the API deprecates its
+      # endpoint. The endpoint keeps working, so that must not fail the
+      # automated release that follows every sdk-go bump.
+      - linters:
+          - staticcheck
+        text: "SA1019: .*github.com/incident-io/sdk-go"
 
 formatters:
   enable:

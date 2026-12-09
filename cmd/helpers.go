@@ -114,7 +114,7 @@ const (
 	alertRecordFields          = "id,title,status,description,source_url,created_at,resolved_at,updated_at"
 	catalogTypeRecordFields    = "id,name,type_name,description,categories,estimated_count,last_synced_at,created_at,updated_at"
 	catalogEntryRecordFields   = "id,name,catalog_type_id,aliases,external_id,rank,created_at,updated_at"
-	escalationRecordFields     = "id,title,status,priority,creator,description,related_incidents,related_alerts,escalation_path_id,created_at,updated_at"
+	escalationRecordFields     = "id,title,status,urgency,creator,description,related_incidents,related_alerts,escalation_path_id,created_at,updated_at"
 	escalationPathRecordFields = "id,name,current_responders,team_ids"
 	scheduleRecordFields       = "id,name,timezone,current_shifts,next_shifts,team_ids,permalink,created_at,updated_at"
 	severityRecordFields       = "id,name,rank,description,created_at,updated_at"

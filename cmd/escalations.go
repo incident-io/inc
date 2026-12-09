@@ -80,18 +80,18 @@ func runEscalationsList(cmd *cobra.Command, args []string) error {
 
 	ctx := cmd.Context()
 	pageSize, _ := cmd.Flags().GetInt("page-size")
-	params := &incident.EscalationsV2ListParams{}
+	params := &incident.EscalationsV3ListParams{}
 	ps := int64(pageSize)
 	params.PageSize = &ps
 
 	return paginate(cmd, "escalations", func(after *string) ([]byte, int, error) {
 		params.After = after
-		resp, err := c.EscalationsV2ListWithResponse(ctx, params)
+		resp, err := c.EscalationsV3ListWithResponse(ctx, params)
 		if err != nil {
 			return nil, 0, err
 		}
 		return resp.Body, resp.StatusCode(), nil
-	}, PaginateOpts{DefaultFields: "id,title,status,priority,created_at"})
+	}, PaginateOpts{DefaultFields: "id,title,status,urgency,created_at"})
 }
 
 func runEscalationsShow(cmd *cobra.Command, args []string) error {
@@ -101,7 +101,7 @@ func runEscalationsShow(cmd *cobra.Command, args []string) error {
 	}
 
 	id := args[0]
-	resp, err := c.EscalationsV2ShowWithResponse(cmd.Context(), id)
+	resp, err := c.EscalationsV3ShowWithResponse(cmd.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func runEscalationsCreate(cmd *cobra.Command, args []string) error {
 	pathID, _ := cmd.Flags().GetString("escalation-path-id")
 	description, _ := cmd.Flags().GetString("description")
 
-	body := incident.EscalationsV2CreateJSONRequestBody{
+	body := incident.EscalationsV3CreateJSONRequestBody{
 		IdempotencyKey: uuid.New().String(),
 		Title:          title,
 	}
@@ -139,7 +139,7 @@ func runEscalationsCreate(cmd *cobra.Command, args []string) error {
 		body.Description = &description
 	}
 
-	resp, err := c.EscalationsV2CreateWithResponse(cmd.Context(), body)
+	resp, err := c.EscalationsV3CreateWithResponse(cmd.Context(), body)
 	if err != nil {
 		return err
 	}
@@ -164,13 +164,13 @@ func runEscalationPathsList(cmd *cobra.Command, args []string) error {
 
 	ctx := cmd.Context()
 	pageSize, _ := cmd.Flags().GetInt("page-size")
-	params := &incident.EscalationPathsV2ListParams{}
+	params := &incident.EscalationPathsV3ListParams{}
 	ps := int64(pageSize)
 	params.PageSize = &ps
 
 	return paginate(cmd, "escalation_paths", func(after *string) ([]byte, int, error) {
 		params.After = after
-		resp, err := c.EscalationPathsV2ListWithResponse(ctx, params)
+		resp, err := c.EscalationPathsV3ListWithResponse(ctx, params)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -185,7 +185,7 @@ func runEscalationPathsShow(cmd *cobra.Command, args []string) error {
 	}
 
 	id := args[0]
-	resp, err := c.EscalationPathsV2ShowWithResponse(cmd.Context(), id)
+	resp, err := c.EscalationPathsV3ShowWithResponse(cmd.Context(), id)
 	if err != nil {
 		return err
 	}
