@@ -21,6 +21,20 @@ func TestAPI_GetPipedOutputsJSONWithJQ(t *testing.T) {
 	}
 }
 
+func TestAPI_PathWithoutLeadingSlash(t *testing.T) {
+	srv := newStubServer(t)
+	srv.respond("GET /v2/widgets", `{"widgets":[]}`)
+
+	res := runCommand(t, srv.args("api", "GET", "v2/widgets")...)
+
+	if res.exit != 0 {
+		t.Fatalf("exit = %d, stderr: %s", res.exit, res.stderr)
+	}
+	if len(srv.requests) != 1 {
+		t.Fatalf("expected 1 request, got %d", len(srv.requests))
+	}
+}
+
 func TestAPI_PostFieldsBecomeBody(t *testing.T) {
 	srv := newStubServer(t)
 	srv.respond("POST /v2/incidents", `{"incident":{"id":"01NEW"}}`)
