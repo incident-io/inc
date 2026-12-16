@@ -3,6 +3,11 @@
 We automatically cut new releases for `sdk-go` bumps, so this changelog only
 lists out non-automated changes.
 
+## 0.7.6 - 2026-12-16
+
+- `inc api` accepts a path without a leading slash, such as `v2/incidents`, where it
+  used to fail with a network error - thanks @pcbeingused33
+
 ## 0.7.0 - 2026-12-09
 
 - `inc escalations` and `inc escalations paths` use the V3 API. Escalations return
