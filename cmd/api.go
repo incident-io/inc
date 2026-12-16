@@ -38,7 +38,8 @@ func init() {
 
 func runAPI(cmd *cobra.Command, args []string) error {
 	method := strings.ToUpper(args[0])
-	path := args[1]
+	// Accept "v2/incidents" as well as "/v2/incidents", like gh api does.
+	path := "/" + strings.TrimPrefix(args[1], "/")
 
 	client, err := newGenericClient(cmd)
 	if err != nil {
