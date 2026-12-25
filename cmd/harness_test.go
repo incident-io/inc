@@ -71,14 +71,17 @@ func runCommand(t *testing.T, args ...string) cmdResult {
 // resetFlags restores every flag in the command tree to its default so one
 // test's flags don't bleed into the next Execute call.
 func resetFlags(c *cobra.Command) {
-	c.Flags().VisitAll(func(f *pflag.Flag) {
-		_ = f.Value.Set(f.DefValue)
+	reset := func(f *pflag.Flag) {
+		// Set appends to list flags that already have a value, so empty them.
+		if list, ok := f.Value.(pflag.SliceValue); ok {
+			_ = list.Replace(nil)
+		} else {
+			_ = f.Value.Set(f.DefValue)
+		}
 		f.Changed = false
-	})
-	c.PersistentFlags().VisitAll(func(f *pflag.Flag) {
-		_ = f.Value.Set(f.DefValue)
-		f.Changed = false
-	})
+	}
+	c.Flags().VisitAll(reset)
+	c.PersistentFlags().VisitAll(reset)
 	for _, sub := range c.Commands() {
 		resetFlags(sub)
 	}
