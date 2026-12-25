@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"encoding/json"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -96,6 +98,70 @@ func TestAPI_PaginateCollectsPages(t *testing.T) {
 	}
 	if len(pages) != 2 {
 		t.Errorf("expected 2 pages, got %d", len(pages))
+	}
+}
+
+func TestAPI_PaginateReplacesCursorParam(t *testing.T) {
+	const start, end = "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"
+	entriesQuery := "schedule_id=01S&entry_window_start=" + start + "&entry_window_end=" + end
+
+	tests := []struct {
+		name     string
+		endpoint string
+		args     []string
+		want     url.Values
+	}{
+		{
+			name:     "schedule entries with fields",
+			endpoint: "/v2/schedule_entries",
+			args: []string{
+				"/v2/schedule_entries", "--field", "schedule_id=01S",
+				"--field", "entry_window_start=" + start, "--field", "entry_window_end=" + end,
+			},
+			want: url.Values{"schedule_id": {"01S"}, "entry_window_start": {"opaque+cursor="}, "entry_window_end": {end}},
+		},
+		{
+			name:     "schedule entries with query in path",
+			endpoint: "/v2/schedule_entries",
+			args:     []string{"/v2/schedule_entries?" + entriesQuery},
+			want:     url.Values{"schedule_id": {"01S"}, "entry_window_start": {"opaque+cursor="}, "entry_window_end": {end}},
+		},
+		{
+			name:     "after in path",
+			endpoint: "/v2/incidents",
+			args:     []string{"/v2/incidents?page_size=1&after=cur-0"},
+			want:     url.Values{"page_size": {"1"}, "after": {"opaque+cursor="}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newStubServer(t)
+			srv.respond("GET "+tt.endpoint,
+				`{"page":1,"pagination_meta":{"after":"opaque+cursor="}}`,
+				`{"page":2,"pagination_meta":{}}`,
+			)
+
+			args := append([]string{"api", "GET"}, tt.args...)
+			res := runCommand(t, srv.args(append(args, "--paginate", "--jq", ".page")...)...)
+
+			if res.exit != 0 {
+				t.Fatalf("exit = %d, stderr: %s", res.exit, res.stderr)
+			}
+			if len(srv.requests) != 2 {
+				t.Fatalf("expected 2 requests, got %d", len(srv.requests))
+			}
+			got, err := url.ParseQuery(srv.requests[1].Query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("second request query = %v, want %v", got, tt.want)
+			}
+			if pages := strings.Fields(res.stdout); !reflect.DeepEqual(pages, []string{"1", "2"}) {
+				t.Errorf("expected both pages, got: %q", res.stdout)
+			}
+		})
 	}
 }
 
