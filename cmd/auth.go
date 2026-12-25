@@ -52,14 +52,16 @@ func init() {
 func runAuthLogin(cmd *cobra.Command, args []string) error {
 	// Browser (OAuth) login is the interactive default; --paste and non-TTY
 	// mode keep the original API-key path for CI and restricted environments.
+	// Both ends must be a terminal: in `echo $KEY | inc auth login` only stdout is.
+	interactive := output.IsTTY() && output.IsStdinTTY()
 	paste, _ := cmd.Flags().GetBool("paste")
-	if output.IsTTY() && !paste {
+	if interactive && !paste {
 		return runAuthLoginOAuth(cmd)
 	}
 
 	var token string
 
-	if output.IsTTY() {
+	if interactive {
 		fmt.Fprint(os.Stderr, "Paste your incident.io API key: ")
 		raw, err := term.ReadPassword(int(os.Stdin.Fd()))
 		fmt.Fprintln(os.Stderr) // newline after hidden input

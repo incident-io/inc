@@ -17,7 +17,16 @@ import (
 
 // IsTTY returns true if stdout is a terminal.
 func IsTTY() bool {
-	return isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())
+	return isTerminal(os.Stdout)
+}
+
+// IsStdinTTY returns true if stdin is a terminal.
+func IsStdinTTY() bool {
+	return isTerminal(os.Stdin)
+}
+
+func isTerminal(f *os.File) bool {
+	return isatty.IsTerminal(f.Fd()) || isatty.IsCygwinTerminal(f.Fd())
 }
 
 // Formats lists the supported output formats.
