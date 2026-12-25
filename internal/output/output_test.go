@@ -265,6 +265,38 @@ func TestPrintJSON_WithFields(t *testing.T) {
 	}
 }
 
+func TestPrintJSON_WithDotPathFields(t *testing.T) {
+	list := `[{"reference":"INC-1","severity":{"id":"01SEV","name":"Major"}},{"reference":"INC-2","severity":null}]`
+	record := `{"id":"1","creator":{"user":{"id":"01USER","name":"Alice"}},"teams":[{"name":"infra"}],"a.b":"literal"}`
+
+	tests := []struct {
+		name, data, fields, want string
+	}{
+		{"nested field", list, "severity.name", `[{"severity":{"name":"Major"}},{}]`},
+		{"with a top-level field", list, "reference, severity.name", `[{"reference":"INC-1","severity":{"name":"Major"}},{"reference":"INC-2"}]`},
+		{"siblings merge", list, "severity.name,severity.id", `[{"severity":{"id":"01SEV","name":"Major"}},{}]`},
+		{"parent before child", list, "severity,severity.name", `[{"severity":{"id":"01SEV","name":"Major"}},{"severity":null}]`},
+		{"child before parent", list, "severity.name,severity", `[{"severity":{"id":"01SEV","name":"Major"}},{"severity":null}]`},
+		{"single object, two levels", record, "creator.user.name", `{"creator":{"user":{"name":"Alice"}}}`},
+		{"missing leaf", record, "id,creator.user.email", `{"id":"1"}`},
+		{"into a non-object", record, "id.deeper,teams.name", `{}`},
+		{"key containing a dot", record, "a.b", `{"a.b":"literal"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The identity filter prints compact JSON whether or not stdout is
+			// a terminal.
+			var buf bytes.Buffer
+			if err := Print(&buf, "json", ".", tt.fields, json.RawMessage(tt.data)); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.TrimSpace(buf.String()); got != tt.want {
+				t.Errorf("--fields %s = %s, want %s", tt.fields, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPrintTable_Array(t *testing.T) {
 	var buf bytes.Buffer
 	data := json.RawMessage(`[{"id":"1","name":"alpha"},{"id":"2","name":"bravo"}]`)
