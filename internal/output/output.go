@@ -240,21 +240,28 @@ func printRecord(w io.Writer, fields string, obj map[string]any, opts tableOpts)
 
 // resolveField reads a value from a map, supporting dot-paths like "severity.name".
 func resolveField(obj map[string]any, path string) string {
-	parts := strings.Split(path, ".")
-	var current any = obj
+	v, ok := lookupPath(obj, strings.Split(path, "."))
+	if !ok {
+		return ""
+	}
+	return formatValue(columnLeaf(path), v)
+}
 
-	for _, part := range parts {
+// lookupPath walks nested objects, reporting false when the path doesn't lead
+// to a value.
+func lookupPath(obj map[string]any, path []string) (any, bool) {
+	var current any = obj
+	for _, part := range path {
 		m, ok := current.(map[string]any)
 		if !ok {
-			return ""
+			return nil, false
 		}
 		current, ok = m[part]
 		if !ok {
-			return ""
+			return nil, false
 		}
 	}
-
-	return formatValue(columnLeaf(path), current)
+	return current, true
 }
 
 // formatValue renders a decoded JSON value as a single cell — it avoids Go's
@@ -466,19 +473,14 @@ func applyJQ(w io.Writer, expr string, data json.RawMessage) error {
 	return nil
 }
 
-// filterFields keeps only the specified keys in JSON objects.
-// Works on both single objects and arrays of objects.
+// filterFields keeps only the specified fields in JSON objects, supporting the
+// same dot-paths as tables. Works on both single objects and arrays of objects.
 func filterFields(data json.RawMessage, fields []string) (json.RawMessage, error) {
-	fieldSet := make(map[string]bool, len(fields))
-	for _, f := range fields {
-		fieldSet[strings.TrimSpace(f)] = true
-	}
-
 	// Try array
 	var items []map[string]any
 	if json.Unmarshal(data, &items) == nil {
 		for i, item := range items {
-			items[i] = pickFields(item, fieldSet)
+			items[i] = pickFields(item, fields)
 		}
 		return json.Marshal(items)
 	}
@@ -486,18 +488,39 @@ func filterFields(data json.RawMessage, fields []string) (json.RawMessage, error
 	// Try single object
 	var obj map[string]any
 	if json.Unmarshal(data, &obj) == nil {
-		return json.Marshal(pickFields(obj, fieldSet))
+		return json.Marshal(pickFields(obj, fields))
 	}
 
 	return data, nil
 }
 
-func pickFields(obj map[string]any, fields map[string]bool) map[string]any {
+// pickFields copies the selected fields. A dot-path keeps its nesting, so
+// "severity.name" gives {"severity":{"name":...}} and a --jq filter reads it
+// the same way as in the unfiltered response.
+func pickFields(obj map[string]any, fields []string) map[string]any {
 	result := make(map[string]any, len(fields))
-	for k, v := range obj {
-		if fields[k] {
-			result[k] = v
+	for _, f := range fields {
+		f = strings.TrimSpace(f)
+		if v, ok := obj[f]; ok {
+			result[f] = v
+			continue
 		}
+
+		path := strings.Split(f, ".")
+		v, ok := lookupPath(obj, path)
+		if !ok {
+			continue
+		}
+		parent, leaf := result, path[len(path)-1]
+		for _, part := range path[:len(path)-1] {
+			child, ok := parent[part].(map[string]any)
+			if !ok {
+				child = make(map[string]any)
+				parent[part] = child
+			}
+			parent = child
+		}
+		parent[leaf] = v
 	}
 	return result
 }
