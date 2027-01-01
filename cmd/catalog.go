@@ -3,7 +3,9 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -112,7 +114,7 @@ func init() {
 	catalogEntriesCreateCmd.Flags().String("attribute-values", "{}", "Attribute values as JSON object")
 	catalogEntriesUpdateCmd.Flags().String("name", "", "New entry name (required)")
 	_ = catalogEntriesUpdateCmd.MarkFlagRequired("name")
-	catalogEntriesUpdateCmd.Flags().String("attribute-values", "{}", "Attribute values as JSON object")
+	catalogEntriesUpdateCmd.Flags().String("attribute-values", "{}", "Attribute values to change as JSON object, others are kept")
 	catalogEntriesCmd.AddCommand(catalogEntriesListCmd)
 	catalogEntriesCmd.AddCommand(catalogEntriesShowCmd)
 	catalogEntriesCmd.AddCommand(catalogEntriesCreateCmd)
@@ -327,9 +329,15 @@ func runCatalogEntriesUpdate(cmd *cobra.Command, args []string) error {
 		return api.NewUserError(fmt.Sprintf("invalid --attribute-values JSON: %s", err))
 	}
 
+	// Without update_attributes the API clears every attribute that isn't in
+	// attribute_values. It must be an empty list, not null, when there are none.
+	updateAttrs := slices.AppendSeq([]string{}, maps.Keys(attrs))
+	slices.Sort(updateAttrs)
+
 	body := incident.CatalogV3UpdateEntryJSONRequestBody{
-		Name:            name,
-		AttributeValues: attrs,
+		Name:             name,
+		AttributeValues:  attrs,
+		UpdateAttributes: &updateAttrs,
 	}
 
 	resp, err := c.CatalogV3UpdateEntryWithResponse(cmd.Context(), id, body)
