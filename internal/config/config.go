@@ -68,21 +68,39 @@ func Load() (*Config, error) {
 	return &cp, nil
 }
 
-// LoadOrDefaults is Load that degrades to the defaults instead of an error
-// when the config file can't be read. Don't save what it returns: it includes
-// environment variables and defaults. Writers start from LoadFile.
+// LoadOrDefaults is Load that degrades to the environment and defaults instead
+// of an error when the config file can't be read. Don't save what it returns:
+// it includes environment variables and defaults. Writers start from LoadFile.
 func LoadOrDefaults() *Config {
-	cfg, err := Load()
-	if err != nil {
+	cfg, _ := loadOnce()
+	if cfg == nil {
 		return &Config{
 			APIURL: DefaultAPIURL,
 			AppURL: DefaultAppURL,
 			Output: DefaultOutput,
 		}
 	}
-	return cfg
+	cp := *cfg
+	return &cp
 }
 
+// readConfigFile reads the config file into v. It's fine not to have one, or
+// not to have access to the directory it would be in (a container running as
+// another user, with only INCIDENT_API_KEY set). A file that is there but
+// can't be read or parsed is an error.
+func readConfigFile(v *viper.Viper) error {
+	path := ConfigFilePath()
+	if _, err := os.Stat(path); err != nil {
+		return nil
+	}
+	if err := v.ReadInConfig(); err != nil {
+		return fmt.Errorf("reading config file %s: %w", path, err)
+	}
+	return nil
+}
+
+// load reads the config for Load. When the file can't be read it returns the
+// environment and defaults along with the error, for LoadOrDefaults.
 func load() (*Config, error) {
 	v := viper.New()
 	v.SetConfigFile(ConfigFilePath())
@@ -100,8 +118,7 @@ func load() (*Config, error) {
 	_ = v.BindEnv("app_url", "INCIDENT_APP_URL")
 	_ = v.BindEnv("default_output", "INCIDENT_DEFAULT_OUTPUT")
 
-	// Read config file (ignore if missing)
-	_ = v.ReadInConfig()
+	readErr := readConfigFile(v)
 
 	cfg := &Config{}
 	if err := v.Unmarshal(cfg); err != nil {
@@ -119,7 +136,7 @@ func load() (*Config, error) {
 	if cfg.Output == "" {
 		cfg.Output = DefaultOutput
 	}
-	return cfg, nil
+	return cfg, readErr
 }
 
 // LoadFile reads the config file alone, with no environment variables and no
@@ -131,8 +148,9 @@ func LoadFile() (*Config, error) {
 	v.SetConfigFile(ConfigFilePath())
 	v.SetConfigType("yaml")
 
-	// Read config file (ignore if missing)
-	_ = v.ReadInConfig()
+	if err := readConfigFile(v); err != nil {
+		return nil, err
+	}
 
 	cfg := &Config{}
 	if err := v.Unmarshal(cfg); err != nil {
