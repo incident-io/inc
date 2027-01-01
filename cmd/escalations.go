@@ -80,6 +80,11 @@ func runEscalationsList(cmd *cobra.Command, args []string) error {
 
 	ctx := cmd.Context()
 	pageSize, _ := cmd.Flags().GetInt("page-size")
+
+	// Escalations max page_size is 50
+	if pageSize > 50 {
+		pageSize = 50
+	}
 	params := &incident.EscalationsV3ListParams{}
 	ps := int64(pageSize)
 	params.PageSize = &ps
@@ -164,6 +169,11 @@ func runEscalationPathsList(cmd *cobra.Command, args []string) error {
 
 	ctx := cmd.Context()
 	pageSize, _ := cmd.Flags().GetInt("page-size")
+
+	// Escalation paths max page_size is 25
+	if pageSize > 25 {
+		pageSize = 25
+	}
 	params := &incident.EscalationPathsV3ListParams{}
 	ps := int64(pageSize)
 	params.PageSize = &ps
