@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"strings"
 
@@ -117,7 +118,7 @@ func runPaginated(client *api.Client, method, path string, query map[string][]st
 			break
 		}
 
-		query["after"] = []string{meta.PaginationMeta.After}
+		path = setCursor(path, query, meta.PaginationMeta.After)
 		body = nil // only send body on first request
 	}
 
@@ -147,6 +148,28 @@ func runPaginated(client *api.Client, method, path string, query map[string][]st
 		return err
 	}
 	return output.Print(os.Stdout, outputFmt, jqExpr, fields, data)
+}
+
+// setCursor puts the cursor for the next page in query. It returns path without
+// any value the caller wrote for that parameter in the path's own query string,
+// which would otherwise be sent alongside the cursor.
+func setCursor(path string, query map[string][]string, cursor string) string {
+	base, rawQuery, hasQuery := strings.Cut(path, "?")
+
+	param := "after"
+	// Schedule entries have no after parameter: the cursor goes in the window
+	// start, with the window end left as it was.
+	if strings.TrimSuffix(base, "/") == "/v2/schedule_entries" {
+		param = "entry_window_start"
+	}
+	query[param] = []string{cursor}
+
+	if !hasQuery {
+		return path
+	}
+	pathQuery, _ := url.ParseQuery(rawQuery)
+	pathQuery.Del(param)
+	return base + "?" + pathQuery.Encode()
 }
 
 // parseFields splits --field flags into query params (for GET) or body fields (for POST/PUT/PATCH).
